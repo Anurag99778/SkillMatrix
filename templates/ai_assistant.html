@@ -1,0 +1,415 @@
+{% extends "base.html" %}
+
+{% block title %}AI Assistant{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-gradient" style="background: linear-gradient(135deg, var(--company-dark) 0%, var(--company-primary) 100%);">
+                <h5 class="mb-0 text-white">
+                    <i class="fas fa-robot me-2"></i>
+                    AI Assistant - Your Skills Matrix Guide
+                </h5>
+                <small class="text-white-50">Ask me about your skills, training, navigation, or team information</small>
+            </div>
+            <div class="card-body p-0">
+                <!-- Chat Container -->
+                <div id="chatContainer" class="p-4" style="height: 500px; overflow-y: auto; background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);">
+                    <!-- Welcome Message -->
+                    <div class="chat-message bot-message mb-3" id="welcomeMessage">
+                        <div class="d-flex align-items-start">
+                            <div class="avatar-initial rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--company-primary), #ff4757);">
+                                <i class="fas fa-robot text-white"></i>
+                            </div>
+                            <div class="message-content">
+                                <div class="message-bubble p-3 rounded-3 shadow-sm" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; max-width: 80%;">
+                                    <p class="mb-2">
+                                        <strong>Welcome, {{ user_name }}!</strong>
+                                    </p>
+                                    <p class="mb-2">I'm your AI assistant for the Skills Matrix system. I can help you with:</p>
+                                    <ul class="mb-2 ps-3">
+                                        <li>Finding and updating your skills</li>
+                                        <li>Understanding training requirements</li>
+                                        <li>Navigating the system features</li>
+                                        {% if session.get('is_admin') %}
+                                        <li>Managing team information (admin features)</li>
+                                        {% endif %}
+                                    </ul>
+                                    <p class="mb-0">What would you like to know?</p>
+                                </div>
+                                <small class="text-muted ms-1">Just now</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Input Area -->
+                <div class="border-top p-4 bg-light">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="flex-grow-1">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="fas fa-comment text-muted"></i>
+                                </span>
+                                <input type="text" 
+                                       id="messageInput" 
+                                       class="form-control border-start-0" 
+                                       placeholder="Ask me about skills, training, navigation..." 
+                                       maxlength="500"
+                                       style="box-shadow: none;">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary px-4" id="sendButton" type="button">
+                            <i class="fas fa-paper-plane me-1"></i>
+                            Send
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Tip: Try asking "What skills do I have?" or "How do I update my profile?"
+                        </small>
+                        <button class="btn btn-outline-secondary btn-sm" id="clearChat">
+                            <i class="fas fa-trash me-1"></i>Clear Chat
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-bolt me-2 text-primary"></i>
+                    Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 quick-action" data-message="What skills do I have?">
+                            <i class="fas fa-list-ul d-block mb-1"></i>
+                            My Skills
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 quick-action" data-message="Do I have any training due?">
+                            <i class="fas fa-calendar-check d-block mb-1"></i>
+                            Training Status
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 quick-action" data-message="How do I update my profile?">
+                            <i class="fas fa-user-edit d-block mb-1"></i>
+                            Update Profile
+                        </button>
+                    </div>
+                    <div class="col-md-3">
+                        <button class="btn btn-outline-primary w-100 quick-action" data-message="How do I navigate the system?">
+                            <i class="fas fa-compass d-block mb-1"></i>
+                            Navigation Help
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.chat-message {
+    animation: fadeInUp 0.3s ease-out;
+}
+
+.message-bubble {
+    position: relative;
+    word-wrap: break-word;
+}
+
+.bot-message .message-bubble {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+}
+
+.user-message .message-bubble {
+    background: linear-gradient(135deg, var(--company-primary) 0%, #c0001b 100%) !important;
+}
+
+.user-message {
+    text-align: right;
+}
+
+.user-message .d-flex {
+    flex-direction: row-reverse;
+}
+
+.user-message .message-content {
+    text-align: right;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.typing-indicator {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.typing-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.7);
+    animation: typing 1.4s infinite;
+}
+
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+}
+
+.quick-action {
+    transition: all 0.2s ease;
+    height: 80px;
+    border-style: dashed;
+}
+
+.quick-action:hover {
+    border-style: solid;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(227, 0, 27, 0.2);
+}
+
+#chatContainer {
+    scrollbar-width: thin;
+    scrollbar-color: var(--company-primary) #f1f1f1;
+}
+
+#chatContainer::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chatContainer::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+#chatContainer::-webkit-scrollbar-thumb {
+    background: var(--company-primary);
+    border-radius: 3px;
+}
+
+#chatContainer::-webkit-scrollbar-thumb:hover {
+    background: #c0001b;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatContainer = document.getElementById('chatContainer');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const clearButton = document.getElementById('clearChat');
+    const quickActionButtons = document.querySelectorAll('.quick-action');
+
+    // Quick action buttons
+    quickActionButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const message = this.getAttribute('data-message');
+            messageInput.value = message;
+            sendMessage();
+        });
+    });
+
+    // Clear chat functionality
+    clearButton.addEventListener('click', function() {
+        chatContainer.innerHTML = document.getElementById('welcomeMessage').outerHTML;
+        scrollToBottom();
+    });
+
+    // Send message functionality
+    sendButton.addEventListener('click', sendMessage);
+    
+    messageInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    function sendMessage() {
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        // Disable input during processing
+        setInputState(false);
+
+        // Add user message to chat
+        addUserMessage(message);
+        
+        // Clear input
+        messageInput.value = '';
+        
+        // Show typing indicator
+        showTypingIndicator();
+
+        // Send to API
+        fetch('/api/chat', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ message: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            removeTypingIndicator();
+            if (data.error) {
+                addBotMessage('Sorry, I encountered an error processing your request. Please try again.');
+            } else {
+                addBotMessage(data.response);
+            }
+        })
+        .catch(error => {
+            removeTypingIndicator();
+            console.error('Error:', error);
+            addBotMessage('Sorry, I\'m having trouble connecting right now. Please try again in a moment.');
+        })
+        .finally(() => {
+            setInputState(true);
+        });
+    }
+
+    function addUserMessage(message) {
+        const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const messageHtml = `
+            <div class="chat-message user-message mb-3">
+                <div class="d-flex align-items-start">
+                    <div class="avatar-initial rounded-circle me-3 d-flex align-items-center justify-content-center text-white" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--company-primary), #c0001b);">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble p-3 rounded-3 shadow-sm text-white" style="background: linear-gradient(135deg, var(--company-primary) 0%, #c0001b 100%); max-width: 80%;">
+                            <p class="mb-0">${escapeHtml(message)}</p>
+                        </div>
+                        <small class="text-muted ms-1">${timestamp}</small>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatContainer.insertAdjacentHTML('beforeend', messageHtml);
+        scrollToBottom();
+    }
+
+    function addBotMessage(message) {
+        const timestamp = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const messageHtml = `
+            <div class="chat-message bot-message mb-3">
+                <div class="d-flex align-items-start">
+                    <div class="avatar-initial rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--company-primary), #ff4757);">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble p-3 rounded-3 shadow-sm text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); max-width: 80%;">
+                            <div>${formatBotMessage(message)}</div>
+                        </div>
+                        <small class="text-muted ms-1">${timestamp}</small>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatContainer.insertAdjacentHTML('beforeend', messageHtml);
+        scrollToBottom();
+    }
+
+    function showTypingIndicator() {
+        const typingHtml = `
+            <div class="chat-message bot-message mb-3" id="typingIndicator">
+                <div class="d-flex align-items-start">
+                    <div class="avatar-initial rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--company-primary), #ff4757);">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble p-3 rounded-3 shadow-sm text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); max-width: 80%;">
+                            <div class="typing-indicator">
+                                <span class="typing-dot"></span>
+                                <span class="typing-dot"></span>
+                                <span class="typing-dot"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        chatContainer.insertAdjacentHTML('beforeend', typingHtml);
+        scrollToBottom();
+    }
+
+    function removeTypingIndicator() {
+        const indicator = document.getElementById('typingIndicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+    function formatBotMessage(message) {
+        // Convert markdown-style formatting to HTML
+        let formatted = escapeHtml(message);
+        
+        // Bold text
+        formatted = formatted.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        
+        // Bullet points
+        formatted = formatted.replace(/^• (.*$)/gim, '<li>$1</li>');
+        formatted = formatted.replace(/(<li>.*<\/li>)/s, '<ul class="mb-2 ps-3">$1</ul>');
+        
+        // Line breaks
+        formatted = formatted.replace(/\n/g, '<br>');
+        
+        return formatted;
+    }
+
+    function setInputState(enabled) {
+        messageInput.disabled = !enabled;
+        sendButton.disabled = !enabled;
+        if (enabled) {
+            messageInput.focus();
+        }
+    }
+
+    function scrollToBottom() {
+        setTimeout(() => {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }, 100);
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Focus input on load
+    messageInput.focus();
+});
+</script>
+{% endblock %}

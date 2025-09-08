@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Company Skills Matrix - {% block title %}{% endblock %}</title>
+    <title> SkillSense - {% block title %}{% endblock %}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
@@ -161,7 +161,7 @@
     <nav class="navbar navbar-expand-lg navbar-dark mb-4">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
-                <i class="fas fa-chart-network me-2"></i>Company <span class="team-name">Team</span> Skills Matrix
+                <i class="fas fa-chart-network me-2"></i>Oracle <span class="team-name">Team</span> Skills Matrix
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -179,6 +179,11 @@
                                 <i class="fas fa-sitemap me-2"></i>Org Chart
                             </a>
                         </li>
+                         <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('ai_assistant') }}">
+                                <i class="fas fa-robot me-2"></i>AI Assistant
+                            </a>
+                        </li>
                         {% if session.get('is_admin') %}
                             <li class="nav-item">
                                 <a class="nav-link" href="{{ url_for('admin') }}">
@@ -193,11 +198,6 @@
                         <li class="nav-item">
                             <a class="nav-link" href="{{ url_for('profile') }}">
                                 <i class="fas fa-user me-2"></i>Profile
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="mailto:{{ help_email or 'support@example.com' }}?subject=Skills%20Matrix%20Help">
-                                <i class="fas fa-question-circle me-2"></i>Get Help
                             </a>
                         </li>
                         <li class="nav-item">

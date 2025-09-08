@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 
 # Third-party imports
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, session, send_file, after_this_request, Response
+from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import inspect, or_, desc
 from sqlalchemy.orm import joinedload
@@ -389,13 +390,14 @@ def login_required(f):
 # Helper Functions
 #------------------------------------------------------------------------------
 
-def log_audit(action, target_type=None, target_id=None, details=None):
+
+def log_audit(action, target_type=None, target_id=None, details=None, user_id=None, user_email=None):
     """Helper function to log an audit trail entry."""
-    user_id = session.get('employee_id')
-    user_email = None
-    if user_id:
-        # Querying the user just for the email might be slightly inefficient.
-        # Consider storing email in session if performance becomes an issue.
+    # If user_id and user_email are not provided, get them from session
+    if user_id is None:
+        user_id = session.get('employee_id')
+    if user_email is None and user_id:
+        # Query the user just for the email if needed
         user = Employee.query.get(user_id)
         if user:
             user_email = user.email
@@ -752,6 +754,8 @@ def update_employee_skills(employee_id):
                          today=datetime.utcnow().date(),
                          is_admin=session.get('is_admin', False))
 
+    
+
 @app.route('/admin')
 @admin_required
 def admin():
@@ -804,7 +808,106 @@ def admin():
                          add_skill_form=add_skill_form,
                          edit_skill_form=edit_skill_form,
                          help_email=help_email)
+@app.route('/ai-assistant')
+@login_required
+def ai_assistant():
+    """AI Assistant chatbot page"""
+    return render_template('ai_assistant.html', 
+                         current_user_id=session.get('employee_id'),
+                         user_name=session.get('user_name'))
 
+@app.route('/api/chat', methods=['POST'])
+@login_required
+def chat_api():
+    """API endpoint for AI chat functionality"""
+    try:
+        data = request.get_json()
+        user_message = data.get('message', '').strip()
+        
+        if not user_message:
+            return jsonify({'error': 'Message is required'}), 400
+        
+        # Get user context
+        user = Employee.query.get(session.get('employee_id'))
+        
+        # Simple response logic (you can enhance this with actual AI integration)
+        context_info = f"User: {user.name}, Role: {user.job_title}"
+        
+        # Basic responses based on keywords
+        response = generate_ai_response(user_message, user, context_info)
+        
+        # Log the interaction
+        log_audit(action="AI Assistant Query", 
+                 target_type="AIChat", 
+                 details={'query': user_message[:100], 'response_length': len(response)})
+        db.session.commit()
+        
+        return jsonify({
+            'response': response,
+            'timestamp': datetime.utcnow().isoformat()
+        })
+        
+    except Exception as e:
+        app.logger.error(f"Error in chat API: {str(e)}", exc_info=True)
+        return jsonify({'error': 'An error occurred processing your request'}), 500
+
+def generate_ai_response(message, user, context):
+    """Generate AI response based on user message and context"""
+    message_lower = message.lower()
+    
+    # Skills-related queries
+    if any(word in message_lower for word in ['skill', 'training', 'certification']):
+        skills_count = len(user.skills)
+        if skills_count > 0:
+            return f"You currently have {skills_count} skills in your profile. You can update your skills by clicking 'Update My Skills' on the main page. Is there a specific skill you'd like to know more about?"
+        else:
+            return "You don't have any skills recorded yet. Would you like to add some skills to your profile? You can do this by clicking 'Update My Skills' on the main page."
+    
+    # Team/colleague queries
+    elif any(word in message_lower for word in ['team', 'colleague', 'employee', 'who has']):
+        if session.get('is_admin'):
+            return "As an admin, you can search for employees by skills using the filters on the main page. You can also export employee data or view detailed reports for any team member."
+        else:
+            return "You can view the organizational chart to see your team structure. If you need information about specific colleagues' skills, please contact your manager or HR."
+    
+    # Navigation help
+    elif any(word in message_lower for word in ['how', 'where', 'navigate', 'find']):
+        return """Here are the main features you can access:
+        
+- **Home**: View your skills matrix and search employees (if admin)
+- **Org Chart**: See the organizational structure
+- **Profile**: Update your personal information
+- **Update Skills**: Add or modify your skill levels and training dates
+        
+Is there something specific you're trying to find?"""
+    
+    # Profile/personal info
+    elif any(word in message_lower for word in ['profile', 'information', 'details']):
+        return f"Your profile shows you as {user.job_title} in the {user.level_rel.name if user.level_rel else 'N/A'} level. You can update your personal information, including contact details and bio, by visiting your Profile page."
+    
+    # Training/expiry related
+    elif any(word in message_lower for word in ['training', 'expir', 'renew', 'due']):
+        today = datetime.utcnow().date()
+        expired_skills = [es for es in user.skills if es.training_expiry_date and es.training_expiry_date < today]
+        expiring_soon = [es for es in user.skills if es.training_expiry_date and es.training_expiry_date >= today and es.training_expiry_date <= today + timedelta(days=30)]
+        
+        if expired_skills:
+            return f"You have {len(expired_skills)} skills with expired training. Please review your skills and update training dates as needed."
+        elif expiring_soon:
+            return f"You have {len(expiring_soon)} skills with training expiring in the next 30 days. Consider scheduling renewal training soon."
+        else:
+            return "All your training certifications appear to be current. Great job staying up to date!"
+    
+    # Default response
+    else:
+        return f"""Hello {user.name}! I'm here to help you navigate the Skills Matrix system. I can assist with:
+
+- Finding information about your skills and training
+- Helping you navigate the system
+- Providing guidance on updating your profile
+- Answering questions about team structure (if you're an admin)
+
+What would you like to know more about?"""
 @app.route('/admin/project/add', methods=['POST'])
 @admin_required
 def admin_add_project():
@@ -1185,6 +1288,7 @@ def employee_report(employee_id):
 @click.argument('email')
 @click.argument('name')
 @click.argument('password')
+@with_appcontext
 def create_admin_command(email, name, password):
     """
     Create an administrator user with full system access.
@@ -1196,7 +1300,7 @@ def create_admin_command(email, name, password):
         if not level1:
             level1 = Level(name="Default Admin Level", order=1)
             db.session.add(level1)
-            db.session.flush() # Get ID
+            db.session.flush()  # Get ID
             click.echo('Created default Level 1 for admin user.')
         level_id_to_use = level1.id
             
@@ -1204,25 +1308,25 @@ def create_admin_command(email, name, password):
         if admin:
             click.echo('Admin user already exists.')
             return
-
+ 
         admin = Employee(
             email=email,
             name=name,
             is_admin=True,
             job_title='Administrator',
-            level_id=level_id_to_use,  # Use found/created level 1
+            level_id=level_id_to_use,
             start_date=datetime.utcnow().date()
         )
         admin.set_password(password)
         db.session.add(admin)
         db.session.commit()
-        log_audit(action="Admin Created (CLI)", target_type="Employee", target_id=admin.id, details={'email': email, 'name': name})
-        db.session.commit()
+        
         click.echo('Admin user created successfully.')
+        
     except Exception as e:
         db.session.rollback()
         click.echo(f'Error creating admin user: {str(e)}', err=True)
-
+  
 @app.route('/admin/admin-user/add', methods=['POST'])
 @admin_required
 def admin_add_admin():
